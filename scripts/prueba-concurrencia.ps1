@@ -1,4 +1,4 @@
-# Demostración del control de concurrencia:
+﻿# Demostración del control de concurrencia:
 # dos clientes intentan reservar EXACTAMENTE el mismo horario al mismo tiempo.
 # Resultado esperado: una solicitud responde 201 (creada) y la otra 409 (horario ocupado).
 #

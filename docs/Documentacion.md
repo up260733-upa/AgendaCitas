@@ -2,7 +2,7 @@
 
 ## 1. Motor de base de datos: PostgreSQL
 
-Elegí **PostgreSQL 17** con el proveedor `Npgsql.EntityFrameworkCore.PostgreSQL` por estas razones:
+Elegí **PostgreSQL 17** (versión portátil, sin instalador ni permisos de administrador) con el proveedor `Npgsql.EntityFrameworkCore.PostgreSQL` por estas razones:
 
 - Es gratuito y de código abierto, corre en Windows sin licencias y también en Docker.
 - Su proveedor de EF Core es de los más completos: traduce a SQL `GroupBy`, `Count` con condición, `Sum` y las funciones de fecha (`Hour`, `DayOfWeek`, `Date`), así que todas las estadísticas se calculan dentro de la base de datos.
@@ -75,11 +75,15 @@ erDiagram
 
 ## 3. Control de concurrencia (evitar dos reservas del mismo horario)
 
-1. `POST /citas` calcula la disponibilidad del día y comprueba que el horario pedido siga libre.
-2. Lee la fila `AgendaDias` de esa fecha (o la crea si es la primera reserva del día) e incrementa `TotalReservas`.
-3. Guarda la cita y la fila del día en una sola transacción (`SaveChangesAsync`). EF Core genera `UPDATE "AgendaDias" ... WHERE "Fecha" = @f AND xmin = @versionLeida`.
-4. Si otra reserva del mismo día se guardó entre el paso 1 y el 3, `xmin` ya cambió, el `UPDATE` no afecta ninguna fila y EF Core lanza `DbUpdateConcurrencyException`. Si las dos solicitudes intentaban crear la fila del día, la segunda choca con la llave primaria. En ambos casos la transacción se revierte y la cita no se guarda.
-5. La API vuelve a validar (hasta 3 intentos). Si el horario ya está ocupado responde **409 Conflict** con el código `HORARIO_OCUPADO`, y la app pide al cliente elegir otro.
+1. `POST /citas` lee **primero** la fila `AgendaDias` de esa fecha, con su versión (`xmin`).
+2. Después calcula la disponibilidad del día y comprueba que el horario pedido siga libre.
+3. Incrementa `TotalReservas` (o crea la fila si es la primera reserva del día) y guarda la cita y la fila del día en una sola transacción (`SaveChangesAsync`). EF Core genera `UPDATE "AgendaDias" ... WHERE "Fecha" = @f AND xmin = @versionLeida`.
+4. Si otra reserva del mismo día se guardó después del paso 1, `xmin` ya cambió, el `UPDATE` no afecta ninguna fila y EF Core lanza `DbUpdateConcurrencyException`. Si las dos solicitudes intentaban crear la fila del día, la segunda choca con la llave primaria. En ambos casos la transacción se revierte y la cita no se guarda.
+5. La API espera unos milisegundos al azar y vuelve a validar (hasta 6 intentos). Si el horario ya está ocupado responde **409 Conflict** con el código `HORARIO_OCUPADO`, y la app pide al cliente elegir otro.
+
+**Por qué importa el orden del paso 1 y el 2:** si la versión se leyera *después* de validar la disponibilidad, otra reserva podría guardarse justo entre las dos lecturas. La versión leída ya sería la nueva y el guardado pasaría sin conflicto, dejando dos citas empalmadas. Este error se detectó en las pruebas con 10 reservas simultáneas (entraron 2) y se corrigió con el orden actual. Con la versión leída primero, solo hay dos casos: la otra reserva se guardó antes (y la consulta de disponibilidad ya la ve) o después (y la versión cambia).
+
+**Pruebas realizadas:** 10 clientes reservando el mismo horario al mismo tiempo, repetido en 6 días distintos, dan siempre exactamente un `201` y nueve `409`. Cinco reservas simultáneas de horarios distintos del mismo día entran todas. Una consulta SQL de empalmes sobre toda la tabla `Citas` devuelve 0.
 
 Las citas también tienen `xmin` como token de versión, de modo que si el cliente cancela y el administrador cambia el estado de la misma cita a la vez, el segundo recibe un 409 en lugar de sobrescribir el cambio.
 
@@ -123,14 +127,14 @@ Para cada uno de los próximos 7 días estima la demanda como el promedio de cit
 
 ### 5.5 Datos de prueba
 
-`Data/DataSeeder.cs` genera, con una semilla aleatoria fija (siempre los mismos datos), cuatro meses de historial y dos semanas de citas futuras con patrones reconocibles:
+`Data/DataSeeder.cs` genera, con una semilla aleatoria fija (siempre los mismos datos), seis meses de historial (unas 1,280 citas) y dos semanas de citas futuras con patrones reconocibles:
 
 | Patrón | Cómo se simula |
 |---|---|
-| Sábados y viernes más llenos, lunes flojos | Probabilidad base de ocupar cada espacio: lunes 0.22 … viernes 0.58, sábado 0.85 |
+| Sábados y viernes más llenos, lunes flojos | Probabilidad base de ocupar cada espacio: lunes 0.28 … viernes 0.70, sábado 0.95 |
 | Picos a la hora de comida (13–15 h) y a la salida del trabajo (18–20 h) | Multiplicador por hora: 1.25 y 1.35 contra 0.45 en la mañana |
 | “Corte de cabello” es el más pedido; “Tinte” deja más dinero por cita | Pesos de demanda por servicio y precios distintos |
-| Tinte y tratamiento capilar se cancelan más | Tasa de cancelación de 17–20 % contra 7–10 % en los demás |
+| Tinte y tratamiento capilar se cancelan más | Tasa de cancelación de 20–24 % contra 7–10 % en los demás |
 | Más inasistencias los lunes | 11 % los lunes contra 5 % los demás días |
 | Festivos sin citas | Días no laborables oficiales de México |
 

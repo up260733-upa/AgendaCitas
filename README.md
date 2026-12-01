@@ -27,19 +27,32 @@ AgendaCitas/
 ## Requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download) (funciona desde .NET 8 cambiando `TargetFramework`).
-- PostgreSQL 17 instalado como servicio, **o** Docker Desktop (`docker compose up -d`).
+- PostgreSQL 17: versión portátil (recomendada, no necesita administrador), instalada como servicio o en Docker.
 - Node.js 20 o superior.
 - Para el APK: una cuenta gratuita de [Expo](https://expo.dev) (EAS Build).
 
 ## 1. Base de datos
 
-Con PostgreSQL instalado, crea el usuario y la base de datos (la contraseña de `postgres` es la que pusiste al instalar):
+### Opción A: PostgreSQL portátil (la que usa este proyecto)
+
+1. Descarga el ZIP de binarios de PostgreSQL 17 para Windows desde <https://www.enterprisedb.com/download-postgresql-binaries> y descomprímelo en `%USERPROFILE%\AgendaCitasDB`, de modo que exista `%USERPROFILE%\AgendaCitasDB\pgsql\bin`. Va fuera de OneDrive porque la sincronización bloquea los archivos de la base de datos.
+2. Inicia la base (la primera vez también crea el usuario `agenda` / `agenda123` y la base `agenda_citas`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\bd-iniciar.ps1
+```
+
+Para detenerla: `powershell -ExecutionPolicy Bypass -File scripts\bd-detener.ps1`. Hay que iniciarla otra vez después de reiniciar la computadora.
+
+### Opción B: PostgreSQL instalado como servicio
 
 ```powershell
 & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE USER agenda WITH PASSWORD 'agenda123' CREATEDB;" -c "CREATE DATABASE agenda_citas OWNER agenda;"
 ```
 
-Con Docker basta con `docker compose up -d` en la carpeta raíz.
+### Opción C: Docker
+
+`docker compose up -d` en la carpeta raíz (requiere Docker Desktop con WSL).
 
 La cadena de conexión está en `backend/AgendaCitas.Api/appsettings.json` (`ConnectionStrings:Agenda`).
 
@@ -52,7 +65,7 @@ cd AgendaCitas.Api
 dotnet run
 ```
 
-Al arrancar, la API aplica las migraciones y, si la base está vacía, carga los datos de prueba (cuatro meses de citas simuladas). Queda escuchando en `http://0.0.0.0:5080`:
+Al arrancar, la API aplica las migraciones y, si la base está vacía, carga los datos de prueba (seis meses de citas simuladas, unas 1,280 citas). Queda escuchando en `http://0.0.0.0:5080`:
 
 - Swagger: <http://localhost:5080/swagger>
 - Desde el celular: `http://IP-DE-TU-PC:5080` (por ejemplo `http://192.168.1.93:5080`)
