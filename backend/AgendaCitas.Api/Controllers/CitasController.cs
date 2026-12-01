@@ -34,7 +34,7 @@ public class CitasController(
             req.FechaHoraInicio.Hour, req.FechaHoraInicio.Minute, 0, DateTimeKind.Unspecified);
         var fecha = DateOnly.FromDateTime(inicio);
 
-        const int maxIntentos = 3;
+        const int maxIntentos = 6;
         for (var intento = 1; intento <= maxIntentos; intento++)
         {
             db.ChangeTracker.Clear();
@@ -43,14 +43,19 @@ public class CitasController(
                 .FirstOrDefaultAsync(s => s.Id == req.ServicioId && s.Activo, ct);
             if (servicio is null) return Error(404, "Servicio no encontrado o inactivo.");
 
+            // 1) Leer PRIMERO la fila del día con su token de versión.
+            //    Si otra reserva se guarda después de esta lectura, la versión cambia y nuestro
+            //    guardado falla; si se guardó antes, la consulta de disponibilidad ya la ve.
+            var agenda = await db.AgendaDias.FirstOrDefaultAsync(a => a.Fecha == fecha, ct);
+
+            // 2) Validar que el horario siga libre.
             var disp = await disponibilidad.ObtenerAsync(servicio, fecha, ct);
             if (!disp.Abierto) return Error(400, disp.Mensaje ?? "No se puede reservar en esa fecha.", "FECHA_NO_DISPONIBLE");
             if (!disp.Espacios.Any(e => e.Inicio == inicio))
                 return Error(409, "Ese horario ya no está disponible. Elige otro.", "HORARIO_OCUPADO");
 
-            // Fila del día con token de versión: dos reservas simultáneas del mismo día
-            // no pueden guardarse las dos; la segunda falla y se vuelve a validar.
-            var agenda = await db.AgendaDias.FirstOrDefaultAsync(a => a.Fecha == fecha, ct);
+            // 3) Modificar la fila del día: dos reservas simultáneas del mismo día no pueden
+            //    guardarse las dos; la segunda falla por concurrencia y se vuelve a validar.
             if (agenda is null)
                 db.AgendaDias.Add(new AgendaDia { Fecha = fecha, TotalReservas = 1 });
             else
@@ -76,6 +81,8 @@ public class CitasController(
             catch (Exception ex) when (EsConflictoDeConcurrencia(ex))
             {
                 logger.LogWarning("Conflicto de concurrencia al reservar {Fecha} (intento {Intento})", fecha, intento);
+                // Espera corta y aleatoria para que los reintentos simultáneos no vuelvan a chocar.
+                await Task.Delay(Random.Shared.Next(20, 60) * intento, ct);
                 continue;
             }
 
@@ -92,9 +99,10 @@ public class CitasController(
     [HttpGet("mias")]
     public async Task<ActionResult<List<CitaDto>>> Mias(CancellationToken ct)
     {
-        var lista = await Proyectar(db.Citas.AsNoTracking().Where(c => c.UsuarioId == UsuarioId))
-            .OrderByDescending(c => c.FechaHoraInicio)
-            .Take(300)
+        var lista = await Proyectar(db.Citas.AsNoTracking()
+                .Where(c => c.UsuarioId == UsuarioId)
+                .OrderByDescending(c => c.FechaHoraInicio)
+                .Take(300))
             .ToListAsync(ct);
         return Ok(lista.Select(ConPermisos).ToList());
     }
@@ -129,7 +137,7 @@ public class CitasController(
         }
         if (usuarioId is not null) query = query.Where(c => c.UsuarioId == usuarioId);
 
-        var lista = await Proyectar(query).OrderBy(c => c.FechaHoraInicio).Take(1000).ToListAsync(ct);
+        var lista = await Proyectar(query.OrderBy(c => c.FechaHoraInicio).Take(1000)).ToListAsync(ct);
         return Ok(lista.Select(ConPermisos).ToList());
     }
 
@@ -182,7 +190,7 @@ public class CitasController(
         if (cita.Estado == EstadoCita.Cancelada)
             return Error(400, "Una cita cancelada ya no puede cambiar de estado.", "ESTADO_INVALIDO");
 
-        if (nuevo is EstadoCita.Completada or EstadoCita.NoAsistio && cita.FechaHoraInicio > DateTime.Now)
+        if ((nuevo is EstadoCita.Completada or EstadoCita.NoAsistio) && cita.FechaHoraInicio > DateTime.Now)
             return Error(400, "Solo se puede marcar como completada o no asistió una cita que ya empezó.", "ESTADO_INVALIDO");
 
         if (nuevo == EstadoCita.Confirmada && cita.Estado != EstadoCita.Pendiente)
