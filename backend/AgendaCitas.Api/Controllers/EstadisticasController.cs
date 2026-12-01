@@ -99,7 +99,8 @@ public class EstadisticasController(AppDbContext db) : BaseApiController
             Redondear(totalSolicitudes == 0 ? 0 : x.Total * 100.0 / totalSolicitudes),
             Redondear(ingresosTotales == 0 ? 0 : (double)(x.Ingresos * 100 / ingresosTotales)))).ToList();
 
-        return Ok(new ServiciosEstadisticaDto(new PeriodoDto(d, h, 0), totalSolicitudes, ingresosTotales, lista));
+        var dias = (await CalendarioAsync(d, h, ct)).Count;
+        return Ok(new ServiciosEstadisticaDto(new PeriodoDto(d, h, dias), totalSolicitudes, ingresosTotales, lista));
     }
 
     /// <summary>
@@ -132,7 +133,8 @@ public class EstadisticasController(AppDbContext db) : BaseApiController
 
         var general = Tasa(null, "General", datos.Sum(x => x.Total), datos.Sum(x => x.Canceladas), datos.Sum(x => x.NoAsistio));
 
-        return Ok(new CancelacionesDto(new PeriodoDto(d, h, 0), general, porServicio));
+        var dias = (await CalendarioAsync(d, h, ct)).Count;
+        return Ok(new CancelacionesDto(new PeriodoDto(d, h, dias), general, porServicio));
     }
 
     /// <summary>
