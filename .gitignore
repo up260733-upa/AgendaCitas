@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+*.apk
+*.aab
+mobile/android/
+mobile/ios/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
