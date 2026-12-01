@@ -89,7 +89,7 @@ using (var scope = app.Services.CreateScope())
     if (app.Configuration.GetValue("BaseDatos:MigrarAlIniciar", true))
         await db.Database.MigrateAsync();
     if (app.Configuration.GetValue("BaseDatos:SemillaAlIniciar", true) || args.Contains("--seed"))
-        await DataSeeder.SeedAsync(db, logger, app.Configuration.GetValue("BaseDatos:MesesHistorial", 4));
+        await DataSeeder.SeedAsync(db, logger, app.Configuration.GetValue("BaseDatos:MesesHistorial", 6));
     if (args.Contains("--seed")) return; // dotnet run -- --seed : solo migra y carga datos
 }
 

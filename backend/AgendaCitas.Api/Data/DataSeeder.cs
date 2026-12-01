@@ -17,7 +17,7 @@ public static class DataSeeder
     public const string PasswordAdmin = "Admin123!";
     public const string PasswordCliente = "Cliente123!";
 
-    public static async Task SeedAsync(AppDbContext db, ILogger logger, int mesesHistorial = 4, CancellationToken ct = default)
+    public static async Task SeedAsync(AppDbContext db, ILogger logger, int mesesHistorial = 6, CancellationToken ct = default)
     {
         if (await db.Usuarios.AnyAsync(ct))
         {
@@ -81,7 +81,7 @@ public static class DataSeeder
         var demanda = new (Servicio S, double Peso, double Cancelacion)[]
         {
             (corte, 38, 0.07), (corteBarba, 22, 0.08), (barba, 12, 0.09), (infantil, 10, 0.10),
-            (afeitado, 7, 0.08), (tinte, 6, 0.20), (tratamiento, 5, 0.17)
+            (afeitado, 7, 0.08), (tinte, 6, 0.24), (tratamiento, 5, 0.20)
         };
         var pesoTotal = demanda.Sum(x => x.Peso);
 
@@ -124,8 +124,8 @@ public static class DataSeeder
         // Demanda base por día de la semana (probabilidad de ocupar cada espacio de 30 min).
         var demandaDia = new Dictionary<DayOfWeek, double>
         {
-            [DayOfWeek.Monday] = 0.22, [DayOfWeek.Tuesday] = 0.30, [DayOfWeek.Wednesday] = 0.34,
-            [DayOfWeek.Thursday] = 0.40, [DayOfWeek.Friday] = 0.58, [DayOfWeek.Saturday] = 0.85
+            [DayOfWeek.Monday] = 0.28, [DayOfWeek.Tuesday] = 0.38, [DayOfWeek.Wednesday] = 0.42,
+            [DayOfWeek.Thursday] = 0.50, [DayOfWeek.Friday] = 0.70, [DayOfWeek.Saturday] = 0.95
         };
         static double FactorHora(int hora) => hora switch
         {
