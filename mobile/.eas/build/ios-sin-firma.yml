@@ -25,8 +25,9 @@ build:
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
           (cd build && zip -qry AgendaCitas.ipa Payload)
-          ls -la build/AgendaCitas.ipa
+          cp build/AgendaCitas.ipa /Users/expo/workingdir/AgendaCitas.ipa
+          ls -la /Users/expo/workingdir/AgendaCitas.ipa
     - eas/upload_artifact:
         name: Subir el .ipa
         inputs:
-          path: build/AgendaCitas.ipa
+          path: /Users/expo/workingdir/AgendaCitas.ipa
