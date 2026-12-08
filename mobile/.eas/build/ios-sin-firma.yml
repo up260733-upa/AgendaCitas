@@ -1,0 +1,32 @@
+# Build personalizado de EAS: genera un .ipa SIN firmar para iPhone.
+# Sirve para instalar la app con Sideloadly usando un Apple ID gratuito
+# (Sideloadly firma el .ipa con ese Apple ID al instalarlo).
+build:
+  name: iOS sin firma (para Sideloadly)
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/prebuild
+    - run:
+        name: Instalar pods
+        command: cd ios && pod install
+    - run:
+        name: Compilar con Xcode sin firma
+        command: |
+          set -eo pipefail
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "Workspace: $WS  Scheme: $SCHEME"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -40
+          APP=$(ls -d build/App.xcarchive/Products/Applications/*.app | head -1)
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && zip -qry AgendaCitas.ipa Payload)
+          ls -la build/AgendaCitas.ipa
+    - eas/upload_artifact:
+        name: Subir el .ipa
+        inputs:
+          path: build/AgendaCitas.ipa

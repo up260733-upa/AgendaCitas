@@ -10,6 +10,12 @@
         "buildType": "apk"
       }
     },
+    "iphone": {
+      "ios": {
+        "withoutCredentials": true,
+        "config": "ios-sin-firma.yml"
+      }
+    },
     "production": {
       "android": {
         "buildType": "apk"
