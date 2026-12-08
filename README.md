@@ -116,6 +116,24 @@ npx eas-cli@latest build -p android --profile preview
 
 EAS compila en la nube y al terminar entrega un enlace para descargar el `.apk`. Ábrelo en el celular (o escanea el QR) e instálalo, aceptando “instalar apps de origen desconocido”. El perfil `preview` de `eas.json` genera un APK, y `app.json` habilita el tráfico HTTP (`usesCleartextTraffic`) para que la app pueda llamar a la API en la red local.
 
+### Instalar en iPhone (sin cuenta de desarrollador de pago)
+
+El perfil `iphone` usa un build personalizado (`mobile/.eas/build/ios-sin-firma.yml`) que compila con Xcode en la nube **sin firmar** y entrega un `.ipa`:
+
+```powershell
+cd mobile
+npx eas-cli@latest build -p ios --profile iphone
+```
+
+El `.ipa` se firma e instala desde Windows con [Sideloadly](https://sideloadly.io) usando un Apple ID gratuito:
+
+1. Instalar iTunes (versión de la página de Apple) y Sideloadly.
+2. Conectar el iPhone por cable y tocar “Confiar” en el teléfono.
+3. En Sideloadly, arrastrar el `.ipa`, escribir el Apple ID y pulsar **Start**.
+4. En el iPhone: Ajustes → General → VPN y gestión de dispositivos → confiar en el Apple ID. Activar el Modo de desarrollador (Ajustes → Privacidad y seguridad) si lo pide.
+
+Con un Apple ID gratuito la firma dura 7 días; después se repite el paso 3. `app.json` permite HTTP (`NSAllowsArbitraryLoads`) para llegar a la API en la red local.
+
 ## Endpoints principales
 
 | Método y ruta | Descripción | Acceso |

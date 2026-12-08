@@ -10,6 +10,7 @@ node_modules/
 dist/
 web-build/
 *.apk
+*.ipa
 *.aab
 mobile/android/
 mobile/ios/
