@@ -1,0 +1,51 @@
+erDiagram
+    Usuarios ||--o{ Citas : "reserva"
+    Servicios ||--o{ Citas : "se agenda en"
+
+    Usuarios {
+        int Id PK
+        varchar Nombre
+        varchar Correo UK
+        varchar PasswordHash
+        varchar Telefono
+        varchar Rol "Cliente | Administrador"
+        timestamp FechaRegistro
+        varchar TokenNotificaciones
+    }
+    Servicios {
+        int Id PK
+        varchar Nombre
+        varchar Descripcion
+        int DuracionMinutos "CHECK > 0"
+        numeric Precio "CHECK >= 0"
+        bool Activo "índice"
+    }
+    Citas {
+        int Id PK
+        int UsuarioId FK
+        int ServicioId FK
+        timestamp FechaHoraInicio "índice"
+        timestamp FechaHoraFin "CHECK > inicio"
+        int DuracionMinutos
+        numeric Precio
+        varchar Estado "índice"
+        timestamp FechaCreacion
+        timestamp FechaCancelacion
+        xid xmin "versión de fila"
+    }
+    HorariosAtencion {
+        int Id PK
+        int DiaSemana UK "0 = domingo"
+        time HoraApertura
+        time HoraCierre "CHECK > apertura"
+    }
+    DiasNoLaborables {
+        int Id PK
+        date Fecha UK
+        varchar Motivo
+    }
+    AgendaDias {
+        date Fecha PK
+        int TotalReservas
+        xid xmin "versión de fila"
+    }

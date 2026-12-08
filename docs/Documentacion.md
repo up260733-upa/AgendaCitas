@@ -11,6 +11,10 @@ Elegí **PostgreSQL 17** (versión portátil, sin instalador ni permisos de admi
 
 ## 2. Diagrama de la base de datos
 
+![Diagrama de la base de datos](diagrama-bd.png)
+
+<details><summary>Código del diagrama (mermaid)</summary>
+
 ```mermaid
 erDiagram
     Usuarios ||--o{ Citas : "reserva"
@@ -64,6 +68,8 @@ erDiagram
         xid xmin "versión de fila"
     }
 ```
+
+</details>
 
 **Relaciones:** `Usuarios 1 — N Citas` y `Servicios 1 — N Citas`, configuradas con Fluent API (`HasOne / WithMany / HasForeignKey`) y `DeleteBehavior.Restrict`, para que no se pueda borrar un usuario o servicio que tenga citas. Los servicios no se borran: se desactivan.
 

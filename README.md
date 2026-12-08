@@ -8,6 +8,8 @@ Plataforma para que un negocio de servicios (en los datos de prueba, una barber�
 | API | ASP.NET Core Web API (.NET 10), Entity Framework Core 10, JWT, Swagger, SignalR |
 | Base de datos | PostgreSQL 17 con el proveedor Npgsql.EntityFrameworkCore.PostgreSQL |
 
+**Entregables:** el APK (Android) y el IPA (iPhone) están en la sección [Releases](https://github.com/up260733-upa/AgendaCitas/releases) del repositorio. La documentación con el diagrama de la base de datos está en [docs/Documentacion.md](docs/Documentacion.md) y en [Word](docs/Documentacion_AgendaCitas.docx) / [PDF](docs/Documentacion_AgendaCitas.pdf).
+
 ```
 AgendaCitas/
 ├── backend/AgendaCitas.Api/    API (.NET + EF Core)
@@ -19,7 +21,7 @@ AgendaCitas/
 │   └── Services/               JWT y cálculo de disponibilidad
 ├── mobile/                     App React Native (Expo)
 │   └── src/                    Pantallas, componentes y servicios
-├── docs/Documentacion.md       Diagrama de BD, análisis de datos y limitaciones
+├── docs/                       Documentación (Markdown, Word y PDF) y diagrama de la BD
 ├── scripts/                    Prueba de concurrencia
 └── docker-compose.yml          PostgreSQL en Docker (alternativa)
 ```
